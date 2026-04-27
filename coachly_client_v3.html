@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>Book with Ahmed — Coachly</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ═══════════════════════════════════════════════════
+   TOKENS — DARK (default)
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:          #0e0f11;
+  --card:        #161820;
+  --surface:     #1c1e26;
+  --surface2:    #21242f;
+  --border:      rgba(255,255,255,.07);
+  --border2:     rgba(255,255,255,.13);
+
+  --txt:         #f0f1f5;
+  --txt2:        #9fa3b1;
+  --txt3:        #555869;
+
+  /* Client accent = gold */
+  --accent:      #d4a843;
+  --accent-dim:  rgba(212,168,67,.11);
+  --accent-mid:  rgba(212,168,67,.32);
+  --accent-grad: linear-gradient(135deg,#b8862a,#e8c050);
+  --accent-cta:  linear-gradient(135deg,#c8962a,#e8c050);
+
+  --green:       #3ecf8e;
+  --green-dim:   rgba(62,207,142,.10);
+  --green-mid:   rgba(62,207,142,.28);
+  --red:         #f06060;
+  --red-dim:     rgba(240,96,96,.10);
+  --red-mid:     rgba(240,96,96,.28);
+  --amber:       #e8a645;
+  --amber-dim:   rgba(232,166,69,.10);
+  --amber-mid:   rgba(232,166,69,.28);
+  --blue:        #60a5fa;
+  --blue-dim:    rgba(96,165,250,.10);
+  --blue-mid:    rgba(96,165,250,.28);
+
+  --ov-bg:       #0d0e10;
+  --ov-hdr:      #13151b;
+
+  --r:   14px; --r-sm: 10px; --r-xs: 7px;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --font: 'Sora', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sat: env(safe-area-inset-top,0px);
+  --sab: env(safe-area-inset-bottom,0px);
+}
+
+/* ═══════════════════════════════════════════════════
+   TOKENS — LIGHT
+═══════════════════════════════════════════════════ */
+@media (prefers-color-scheme:light){
+  :root{
+    --bg:#eef0f5; --card:#ffffff; --surface:#f4f5f9; --surface2:#e8eaf0;
+    --border:rgba(0,0,0,.07); --border2:rgba(0,0,0,.13);
+    --txt:#111318; --txt2:#5a5f6e; --txt3:#9197a6;
+    --accent:#b8860b; --accent-dim:rgba(184,134,11,.08); --accent-mid:rgba(184,134,11,.24);
+    --accent-grad:linear-gradient(135deg,#92680a,#c49830);
+    --accent-cta:linear-gradient(135deg,#9a6f0b,#c49830);
+    --green:#16a34a; --green-dim:rgba(22,163,74,.08);  --green-mid:rgba(22,163,74,.22);
+    --red:#dc2626;   --red-dim:rgba(220,38,38,.08);    --red-mid:rgba(220,38,38,.22);
+    --amber:#d97706; --amber-dim:rgba(217,119,6,.08);  --amber-mid:rgba(217,119,6,.22);
+    --blue:#2563eb;  --blue-dim:rgba(37,99,235,.08);   --blue-mid:rgba(37,99,235,.22);
+    --ov-bg:#f0f1f6; --ov-hdr:#ffffff;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;color-scheme:light dark}
+body{
+  font-family:var(--font);background:var(--bg);min-height:100vh;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:24px 16px 56px;transition:background .3s var(--ease);
+}
+body.locked{overflow:hidden}
+
+/* ═══════════════════════════════════════════════════
+   CARD
+═══════════════════════════════════════════════════ */
+.card{
+  width:100%;max-width:820px;background:var(--card);
+  border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.03);
+  transition:background .3s,border-color .3s;
+}
+
+/* ── Header ─────────────────────────────────────── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,var(--accent-dim),transparent 55%);
+}
+.hdr-left{display:flex;align-items:center;gap:12px}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--accent-grad);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:#1a1100;flex-shrink:0;
+  box-shadow:0 0 0 2.5px var(--accent-mid);
+}
+.hdr-name{font-size:14px;font-weight:600;color:var(--txt)}
+.hdr-sub{font-size:11px;color:var(--txt2);margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.sync-pill{
+  display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;font-weight:500;
+  padding:4px 9px;border-radius:20px;background:var(--surface);border:1px solid var(--border);
+  color:var(--txt3);transition:all .3s;
+}
+.sync-pill.live{color:var(--green);background:var(--green-dim);border-color:var(--green-mid)}
+.sync-pill.err {color:var(--red);background:var(--red-dim);border-color:var(--red-mid)}
+.sp-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.sp-dot.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.rate-tag{
+  font-family:var(--mono);font-size:12px;font-weight:500;
+  color:var(--accent);background:var(--accent-dim);
+  border:1px solid var(--accent-mid);padding:4px 10px;border-radius:20px;
+}
+.rads{display:flex;gap:5px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--txt3)}
+.r-item{display:flex;align-items:center;gap:3px}
+.r-led{width:5px;height:5px;border-radius:50%;transition:background .3s}
+.r-led.ok  {background:var(--green);box-shadow:0 0 5px var(--green)}
+.r-led.warn{background:var(--amber)}
+.r-led.err {background:var(--red)}
+
+/* ── Step bar ───────────────────────────────────── */
+.steps{display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.06)}
+@media (prefers-color-scheme:light){.steps{background:rgba(0,0,0,.02)}}
+.step-item{
+  display:flex;align-items:center;gap:8px;padding:12px 0;flex:1;
+  cursor:pointer;min-height:46px;
+}
+.step-num{
+  width:22px;height:22px;border-radius:50%;border:1.5px solid var(--txt3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:600;color:var(--txt3);flex-shrink:0;transition:all .2s var(--ease);
+}
+.step-lbl{font-size:11px;color:var(--txt3);font-weight:500;transition:color .2s}
+.step-item.active .step-num{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.step-item.active .step-lbl{color:var(--txt)}
+.step-item.done .step-num{border-color:var(--green);background:var(--green-dim);color:var(--green)}
+.step-item.done .step-lbl{color:var(--txt2)}
+.step-sep{width:28px;height:1px;background:var(--border);flex-shrink:0;margin:0 4px}
+
+/* ── Desktop grid ───────────────────────────────── */
+.body-grid{display:grid;grid-template-columns:1fr 264px;min-height:500px}
+.col-left {border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.col-right{display:flex;flex-direction:column}
+
+/* ── Package cards ──────────────────────────────── */
+.pkg-list{display:flex;flex-direction:column;gap:8px;padding:16px 18px;overflow-y:auto}
+.pkg-card{
+  position:relative;border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 14px 12px;
+  cursor:pointer;background:var(--surface);transition:all .18s var(--ease);min-height:44px;
+}
+.pkg-card:hover{border-color:var(--border2);background:var(--surface2)}
+.pkg-card.sel{border-color:var(--accent-mid);background:var(--accent-dim);box-shadow:0 0 0 1px var(--accent-mid) inset}
+.pkg-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pkg-name{font-size:13px;font-weight:600;color:var(--txt)}
+.pkg-sess{font-size:11px;color:var(--txt2);margin-top:2px}
+.pkg-p-now{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--accent)}
+.pkg-p-was{font-family:var(--mono);font-size:11px;color:var(--txt3);text-decoration:line-through;margin-top:1px;text-align:right}
+.pkg-badges{display:flex;align-items:center;gap:6px;margin-top:8px}
+.pkg-disc{font-size:10px;font-weight:600;color:var(--green);background:var(--green-dim);border:1px solid var(--green-mid);padding:2px 7px;border-radius:20px;font-family:var(--mono)}
+.pkg-save{font-size:10px;color:var(--txt2);font-family:var(--mono)}
+.pkg-check{
+  position:absolute;top:12px;right:12px;width:16px;height:16px;border-radius:50%;
+  border:1.5px solid var(--txt3);display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.pkg-card.sel .pkg-check{background:var(--accent);border-color:var(--accent);color:#1a1100}
+.pkg-check svg{display:none}
+.pkg-card.sel .pkg-check svg{display:block}
+
+/* ── Calendar nav ───────────────────────────────── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.cal-month-lbl{font-size:13px;font-weight:600;color:var(--txt)}
+.mnav{display:flex;align-items:center;gap:8px}
+.nbtn{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xs);
+  min-width:36px;min-height:44px;padding:0 10px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:14px;color:var(--txt2);
+  transition:all .15s var(--ease);font-family:var(--font);
+}
+.nbtn:hover{background:var(--surface2);border-color:var(--border2);color:var(--txt)}
+
+/* ── Desktop day grid ───────────────────────────── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:10px 12px}
+.dlbl{text-align:center;font-size:9px;font-family:var(--mono);color:var(--txt3);padding:2px 0 6px;letter-spacing:.06em;text-transform:uppercase}
+.dc{
+  position:relative;aspect-ratio:1;min-height:36px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border-radius:var(--r-xs);font-size:11px;font-family:var(--mono);
+  color:var(--txt2);border:1px solid transparent;
+  transition:all .15s var(--ease);user-select:none;
+}
+.dc:active:not(.mt):not(.past):not(.dc-full){transform:scale(.88)}
+.dc:hover:not(.mt):not(.past):not(.dc-full){background:var(--surface);border-color:var(--border);color:var(--txt)}
+.dc.tod{color:var(--txt);font-weight:600}
+.dc.tod::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent)}
+.dc.sel{background:var(--accent-dim);border-color:var(--accent-mid);color:var(--accent);font-weight:600}
+.dc.dc-full{background:var(--red-dim);border-color:var(--red-mid);color:var(--red);text-decoration:line-through;opacity:.55;cursor:not-allowed}
+.dc.dc-partial{border-color:var(--amber-mid)}
+.dc.past{opacity:.22;cursor:default;pointer-events:none}
+.dc.mt{cursor:default;pointer-events:none}
+.drow{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.dd{width:3px;height:3px;border-radius:50%}
+
+/* ── Slot section ───────────────────────────────── */
+.slots-section{padding:12px 14px;border-top:1px solid var(--border)}
+.slots-hdr{font-size:11px;font-weight:500;color:var(--txt2);margin-bottom:8px}
+.slots-hdr span{color:var(--accent);font-family:var(--mono)}
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.slot{
+  padding:8px 6px;border-radius:var(--r-xs);border:1px solid var(--border);
+  font-size:10px;font-family:var(--mono);text-align:center;cursor:pointer;
+  color:var(--txt2);background:var(--surface);
+  transition:all .15s var(--ease);line-height:1.4;
+  min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.slot:hover:not(.sbl):not(.sb){border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.slot.sel{border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent);font-weight:600}
+.slot.sbl{background:var(--red-dim);color:var(--txt3);text-decoration:line-through;cursor:not-allowed;border-color:transparent;opacity:.5}
+.slot.sb {background:var(--blue-dim);color:var(--blue);cursor:not-allowed;border-color:rgba(96,165,250,.2)}
+.slot-sub{font-size:9px;opacity:.65;margin-top:1px}
+
+/* ── Legend / sync / buttons ────────────────────── */
+.legend{display:flex;flex-wrap:wrap;gap:7px;padding:8px 12px;border-top:1px solid var(--border)}
+.leg-i{display:flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);color:var(--txt3)}
+.leg-sw{width:9px;height:9px;border-radius:2px}
+.syncbar{display:flex;align-items:center;gap:7px;padding:8px 14px;border-top:1px solid var(--border);font-size:10px;font-family:var(--mono);color:var(--txt3)}
+.sled{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0}
+.sled.warn{background:var(--amber);box-shadow:none}
+.sled.err {background:var(--red);  box-shadow:none}
+.step-nav{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;margin-top:auto}
+.btn{
+  padding:10px 20px;border-radius:var(--r-sm);border:1px solid var(--border);
+  font-size:12px;font-weight:600;cursor:pointer;background:var(--surface);color:var(--txt2);
+  transition:all .15s;font-family:var(--font);min-height:44px;display:flex;align-items:center;
+}
+.btn:hover:not(:disabled){background:var(--surface2);color:var(--txt)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-gold{background:var(--accent-dim);border-color:var(--accent-mid);color:var(--accent)}
+.btn-gold:hover:not(:disabled){background:rgba(212,168,67,.2);border-color:var(--accent)}
+.btn-confirm{
+  background:var(--accent-cta);border-color:transparent;color:#1a1100;
+  font-weight:700;padding:12px 24px;width:100%;justify-content:center;font-size:13px;
+}
+.btn-confirm:hover:not(:disabled){filter:brightness(1.08)}
+
+/* ── Right panel ────────────────────────────────── */
+.rp-head{padding:14px 16px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--txt3)}
+.rp-body{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:12px}
+.rp-pkg-name{font-size:13px;font-weight:600;color:var(--txt);padding-bottom:10px;border-bottom:1px solid var(--border)}
+.rp-row{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.rp-lbl{color:var(--txt2)}
+.rp-val{color:var(--txt);font-family:var(--mono);font-weight:500}
+.rp-vat{color:var(--txt3);font-size:11px}
+.rp-div{border:none;border-top:1px solid var(--border);margin:2px 0}
+.rp-total-val{font-size:14px;font-weight:700;color:var(--accent);font-family:var(--mono)}
+.rp-total-lbl{font-size:13px;font-weight:600;color:var(--txt)}
+.save-banner{background:var(--green-dim);border:1px solid var(--green-mid);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--green);text-align:center;font-family:var(--mono)}
+.rp-prog-bar{height:4px;background:var(--surface);border-radius:2px;overflow:hidden;margin:4px 0}
+.rp-prog-fill{height:100%;border-radius:2px;transition:width .3s var(--ease)}
+.rp-date-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px;cursor:pointer}
+.rp-dk{color:var(--txt2);font-family:var(--mono)}
+.rp-slot-pill{font-family:var(--mono);font-size:10px;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-mid);padding:2px 6px;border-radius:4px}
+.rp-slot-none{font-size:10px;color:var(--txt3)}
+.rp-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 16px;text-align:center}
+.rp-empty-icon{font-size:28px;opacity:.28}
+.rp-empty-txt{font-size:12px;color:var(--txt3);line-height:1.5}
+
+/* ═══════════════════════════════════════════════════
+   MOBILE TRIGGER
+═══════════════════════════════════════════════════ */
+.mob-trigger{
+  margin:14px;padding:15px 18px;border-radius:13px;
+  border:1.5px dashed var(--border2);background:var(--surface);color:var(--txt2);
+  font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);
+  display:flex;align-items:center;gap:12px;min-height:58px;
+  transition:all .2s var(--ease);-webkit-tap-highlight-color:transparent;
+}
+.mob-trigger:hover{border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.mob-trigger:active{transform:scale(.98)}
+.mob-trigger-icon{font-size:22px;flex-shrink:0}
+.mob-trigger-txt{display:flex;flex-direction:column;gap:2px;text-align:left}
+.mob-trigger-title{font-size:13px;font-weight:600;color:var(--txt)}
+.mob-trigger-sub{font-size:11px;color:var(--txt3)}
+
+/* ═══════════════════════════════════════════════════
+   FULLSCREEN OVERLAY
+═══════════════════════════════════════════════════ */
+.ov{
+  position:fixed;inset:0;z-index:1000;background:var(--ov-bg);
+  display:flex;flex-direction:column;
+  transform:translateY(100%);opacity:0;
+  transition:transform .30s var(--ease),opacity .30s var(--ease);
+  padding-bottom:var(--sab);
+}
+.ov.open{transform:translateY(0);opacity:1}
+
+.ov-hdr{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;padding-top:calc(12px + var(--sat));
+  background:var(--ov-hdr);border-bottom:1px solid var(--border);
+  flex-shrink:0;min-height:62px;
+}
+.ov-back{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:20px;color:var(--txt2);flex-shrink:0;
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.ov-back:active{background:var(--surface2);transform:scale(.88)}
+.ov-hdr-info{flex:1;min-width:0}
+.ov-hdr-title{font-size:17px;font-weight:700;color:var(--txt);letter-spacing:-.01em}
+.ov-hdr-sub{font-size:11px;color:var(--txt3);margin-top:2px}
+.ov-pill{
+  font-size:11px;font-family:var(--mono);font-weight:600;
+  color:var(--accent);background:var(--accent-dim);
+  border:1px solid var(--accent-mid);padding:5px 11px;border-radius:20px;flex-shrink:0;
+  transition:all .2s;
+}
+.ov-pill.ready{color:var(--green);background:var(--green-dim);border-color:var(--green-mid)}
+
+.ov-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+.ov-mnav{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.ov-month-lbl{font-size:16px;font-weight:700;color:var(--txt);letter-spacing:-.01em}
+.ov-nbtn{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:22px;color:var(--txt2);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.ov-nbtn:active{background:var(--surface2);transform:scale(.88)}
+
+/* Full-width day grid — 48px cells */
+.ov-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:12px 12px 8px}
+.ov-dlbl{text-align:center;font-size:10px;font-family:var(--mono);color:var(--txt3);padding:4px 0 8px;letter-spacing:.05em;text-transform:uppercase;font-weight:500}
+.ov-dc{
+  position:relative;min-height:48px;width:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:pointer;border-radius:11px;font-family:var(--mono);font-weight:600;
+  color:var(--txt2);border:1.5px solid transparent;
+  transition:background .15s,border-color .15s,color .15s,transform .12s var(--ease);
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.ov-dc:active:not(.mt):not(.past):not(.ov-full){transform:scale(.84)}
+.ov-dc:hover:not(.mt):not(.past):not(.ov-full){background:var(--surface);border-color:var(--border)}
+.ov-dc.tod .ov-num{position:relative}
+.ov-dc.tod .ov-num::after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.ov-dc.ov-sel    {background:var(--accent-dim);border-color:var(--accent-mid);color:var(--accent)}
+.ov-dc.ov-full   {background:var(--red-dim);border-color:var(--red-mid);color:var(--red);text-decoration:line-through;opacity:.5;cursor:not-allowed}
+.ov-dc.ov-partial{border-color:var(--amber-mid)}
+.ov-dc.past{opacity:.2;cursor:default;pointer-events:none}
+.ov-dc.mt  {cursor:default;pointer-events:none}
+.ov-num{font-size:15px;font-weight:700;line-height:1}
+.ov-dots{display:flex;gap:2px;height:5px;align-items:center}
+.od{width:4px;height:4px;border-radius:50%}
+
+.ov-legend{display:flex;gap:10px;padding:6px 14px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)}
+.ov-leg{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;font-family:var(--mono);color:var(--txt3)}
+.ov-leg-sw{width:10px;height:10px;border-radius:3px}
+
+/* Slot panel */
+.ov-slots-wrap{padding:14px 16px;animation:slideUp .22s var(--ease) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.ov-slots-hdr{font-size:14px;font-weight:700;color:var(--txt);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
+.ov-slots-sub{font-size:11px;color:var(--txt3);margin-bottom:13px}
+.ov-slots-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ov-slot{
+  padding:11px 8px;border-radius:11px;border:1.5px solid var(--border);
+  font-size:12px;font-family:var(--mono);text-align:center;cursor:pointer;
+  color:var(--txt2);background:var(--surface);
+  transition:all .15s var(--ease);min-height:54px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  -webkit-tap-highlight-color:transparent;
+}
+.ov-slot:active:not(.ov-sb){transform:scale(.91)}
+.ov-slot:hover:not(.ov-sb):not(.ov-sbl){border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.ov-slot.ov-sel{border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent);font-weight:700}
+.ov-slot.ov-sbl{background:var(--red-dim);color:var(--txt3);text-decoration:line-through;cursor:not-allowed;border-color:transparent;opacity:.5}
+.ov-slot.ov-sb {background:var(--blue-dim);color:var(--blue);cursor:not-allowed;border-color:rgba(96,165,250,.2)}
+.ov-slot-time{font-size:13px;font-weight:700;line-height:1}
+.ov-slot-lbl {font-size:10px;opacity:.65;margin-top:1px}
+
+.ov-hint-empty{text-align:center;padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ov-hint-icon{font-size:36px;opacity:.28}
+.ov-hint-txt{font-size:13px;color:var(--txt3);line-height:1.5}
+
+/* Sticky CTA bar */
+.ov-cta{
+  flex-shrink:0;padding:12px 16px;padding-bottom:calc(12px + var(--sab));
+  background:var(--ov-hdr);border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:9px;
+}
+.ov-cta-info{display:flex;justify-content:space-between;align-items:center}
+.ov-cta-left{display:flex;flex-direction:column;gap:2px}
+.ov-cta-prog{font-size:11px;font-family:var(--mono);color:var(--txt3)}
+.ov-cta-total{font-size:14px;font-weight:700;color:var(--accent);font-family:var(--mono)}
+.ov-cta-btn{
+  width:100%;min-height:54px;border-radius:14px;border:none;
+  background:var(--accent-cta);color:#1a1100;
+  font-size:15px;font-weight:700;cursor:pointer;font-family:var(--font);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s var(--ease);-webkit-tap-highlight-color:transparent;
+  letter-spacing:-.01em;box-shadow:0 4px 16px rgba(212,168,67,.22);
+}
+.ov-cta-btn:active:not(:disabled){transform:scale(.96)}
+.ov-cta-btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-sm);
+  padding:9px 20px;font-size:12px;font-family:var(--mono);color:var(--txt);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.28);white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.t-ok  {border-color:var(--green-mid)}
+.toast.t-err {border-color:var(--red-mid)}
+.toast.t-warn{border-color:var(--amber-mid)}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (min-width:769px){
+  .ov{display:none!important}
+  .mob-trigger{display:none!important}
+}
+@media (max-width:768px){
+  body{padding:12px 10px 36px}
+  .card{border-radius:16px}
+  .body-grid{grid-template-columns:1fr}
+  .col-left{border-right:none;border-bottom:1px solid var(--border)}
+  .col-right{display:none}
+}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="card" id="card"></div>
+
+<!-- ══ MOBILE FULLSCREEN OVERLAY ══ -->
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Select date and time">
+  <div class="ov-hdr">
+    <button class="ov-back" onclick="closeOv()" aria-label="Back">←</button>
+    <div class="ov-hdr-info">
+      <div class="ov-hdr-title">Select Date &amp; Time</div>
+      <div class="ov-hdr-sub" id="ovSub">Choose your sessions</div>
+    </div>
+    <div class="ov-pill" id="ovPill">0/0</div>
+  </div>
+  <div class="ov-body">
+    <div class="ov-mnav">
+      <button class="ov-nbtn" onclick="ovPrev()">‹</button>
+      <div class="ov-month-lbl" id="ovMonth"></div>
+      <button class="ov-nbtn" onclick="ovNext()">›</button>
+    </div>
+    <div class="ov-grid" id="ovGrid"></div>
+    <div class="ov-legend">
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:var(--accent-dim);border:1.5px solid var(--accent-mid)"></div>Selected</div>
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:var(--red-dim);border:1.5px solid var(--red-mid)"></div>Unavailable</div>
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:transparent;border:1.5px solid var(--amber-mid)"></div>Limited</div>
+    </div>
+    <div id="ovSlots"></div>
+  </div>
+  <div class="ov-cta">
+    <div class="ov-cta-info">
+      <div class="ov-cta-left">
+        <span class="ov-cta-prog" id="ovProg">0 of 0 sessions selected</span>
+        <span class="ov-cta-total" id="ovTotal"></span>
+      </div>
+    </div>
+    <button class="ov-cta-btn" id="ovCtaBtn" onclick="ovContinue()" disabled>Continue to Review →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   CONFIG — identical values required in both cards
+═══════════════════════════════════════════════════ */
+const USE_FIREBASE = false;
+const FB_CFG = {
+  apiKey:'YOUR_API_KEY', authDomain:'YOUR_PROJECT.firebaseapp.com',
+  projectId:'YOUR_PROJECT_ID', storageBucket:'YOUR_PROJECT.appspot.com',
+  appId:'YOUR_APP_ID'
+};
+const COACH_ID  = 'coach_001';
+const CLIENT_ID = 'client_001';
+const NS        = 'coachly_v1';   /* same namespace as coach card */
+const HOURLY    = 196;
+const VAT_RATE  = 0.05;
+
+/* ─ Constants ──────────────────────────────────── */
+const DS  = ['S','M','T','W','T','F','S'];
+const MFL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MSH = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ALL = ['06:00','07:00','08:00','09:00','10:00','11:00','17:00','18:00','19:00','20:00'];
+const PKGS = [
+  {id:'starter', name:'Starter pack', sessions:8,  disc:.10,price:1411,was:1568,save:157},
+  {id:'pro',     name:'Pro pack',     sessions:16, disc:.15,price:2666,was:3136,save:470},
+  {id:'elite',   name:'Elite pack',   sessions:24, disc:.20,price:3763,was:4704,save:941},
+  {id:'platinum',name:'Platinum pack',sessions:32, disc:.25,price:4704,was:6272,save:1568},
+  {id:'diamond', name:'Diamond pack', sessions:40, disc:.30,price:5488,was:7840,save:2352},
+];
+const money = n=>'AED '+Math.round(n).toLocaleString();
+const fmt   = t=>{const H=+t.split(':')[0];return(H===0?12:H>12?H-12:H)+':00'+(H<12?' AM':' PM')};
+const now   = new Date(); now.setHours(0,0,0,0);
+const dk    = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tdK   = dk(now);
+const fdK   = d=>{const[,m,day]=d.split('-');return MSH[+m-1]+' '+parseInt(day)};
+const mob   = ()=>window.innerWidth<=768;
+
+/* ═══════════════════════════════════════════════════
+   SHARED STATE — read from coach card, write sessions back
+═══════════════════════════════════════════════════ */
+const DB = {
+  availability: {},
+  sessions:     {}
+};
+
+function dbLoad(){
+  try{
+    const a=localStorage.getItem(NS+':availability');
+    const s=localStorage.getItem(NS+':sessions');
+    if(a) DB.availability=JSON.parse(a);
+    if(s) DB.sessions    =JSON.parse(s);
+  }catch(e){}
+}
+function dbSaveSessions(){
+  if(USE_FIREBASE)return;
+  try{localStorage.setItem(NS+':sessions',JSON.stringify(DB.sessions))}catch(e){}
+}
+
+/* ─ Status helpers ───────────────────────────────── */
+const isBooked  = (d,s)=>!!DB.sessions[d+'_'+s];
+const isBlocked = (d,s)=>{const r=DB.availability[d];return !!(r&&r.blockedSlots&&r.blockedSlots.includes(s))};
+const sStat     = (d,s)=>isBooked(d,s)?'booked':isBlocked(d,s)?'blocked':'open';
+function openSlots(d){return ALL.filter(s=>sStat(d,s)==='open')}
+function dStat(d){
+  const open=openSlots(d);
+  if(open.length===0)return 'full';
+  if(open.length<ALL.length)return 'partial';
+  return 'open';
+}
+
+/* ═══════════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════════ */
+const S={
+  step:1,selPkg:null,
+  year:now.getFullYear(),month:now.getMonth(),
+  selDates:[],slotsByDate:{},activeDate:null,
+  sync:'local'
+};
+const OV={year:now.getFullYear(),month:now.getMonth()};
+
+/* ─ Helpers ─────────────────────────────────────── */
+function reqSlots(){const p=PKGS.find(p=>p.id===S.selPkg);return p?p.sessions:0}
+function totalPicked(){return S.selDates.reduce((n,d)=>n+(S.slotsByDate[d]||[]).length,0)}
+function calcOrder(){
+  const p=PKGS.find(p=>p.id===S.selPkg);if(!p)return null;
+  const sub=p.price,vat=sub*VAT_RATE;
+  return{pkg:p,sub,vat,total:sub+vat};
+}
+
+/* ─ Step navigation ──────────────────────────────── */
+function goStep(n){
+  if(n===2&&!S.selPkg)return toast('Please select a package first.','warn');
+  if(n===3&&totalPicked()<reqSlots())return toast(`Select ${reqSlots()} slot(s) to continue.`,'warn');
+  S.step=n;
+  if(n===2&&mob()){render();openOv();return}
+  render();
+}
+function selPkg(id){S.selPkg=id;render()}
+
+/* ─ Date/slot interactions ───────────────────────── */
+function togDate(d){
+  const dt=new Date(d);dt.setHours(0,0,0,0);
+  if(dt<now&&d!==tdK)return;
+  if(dStat(d)==='full')return toast('No available slots on this date.','warn');
+  const i=S.selDates.indexOf(d);
+  if(i>=0){S.selDates.splice(i,1);delete S.slotsByDate[d]}
+  else S.selDates.push(d);
+  S.activeDate=S.selDates[S.selDates.length-1]||null;
+}
+function setAct(d){S.activeDate=d}
+function togSlot(s){
+  if(!S.activeDate||sStat(S.activeDate,s)!=='open')return;
+  const req=reqSlots();
+  const arr=S.slotsByDate[S.activeDate]||[];
+  const i=arr.indexOf(s);
+  if(i>=0){arr.splice(i,1);S.slotsByDate[S.activeDate]=arr}
+  else{
+    if(totalPicked()>=req)return toast(`Package includes ${req} sessions. Remove a slot to swap.`,'warn');
+    S.slotsByDate[S.activeDate]=[...arr,s];
+  }
+}
+
+/* ─ Booking confirm ──────────────────────────────── */
+function confirmBook(){
+  const ord=calcOrder();if(!ord)return;
+  const sess=[];
+  S.selDates.forEach(d=>(S.slotsByDate[d]||[]).forEach(s=>sess.push({date:d,slot:s})));
+  // RADS conflict re-check before write
+  if(sess.some(({date:d,slot:s})=>sStat(d,s)!=='open')){
+    toast('A slot is no longer available. Please review.','err');S.step=2;render();return;
+  }
+  sess.forEach(({date:d,slot:s})=>{
+    DB.sessions[d+'_'+s]={coachId:COACH_ID,clientId:CLIENT_ID,date:d,timeSlot:s,status:'booked'};
+  });
+  dbSaveSessions();
+  if(USE_FIREBASE)fbConfirm(sess,ord);
+  toast(`Booking confirmed — ${sess.length} session(s) scheduled ✓`,'ok');
+  S.step=1;S.selPkg=null;S.selDates=[];S.slotsByDate={};S.activeDate=null;render();
+}
+
+/* ═══════════════════════════════════════════════════
+   OVERLAY CONTROL
+═══════════════════════════════════════════════════ */
+function openOv(){
+  OV.year=S.year;OV.month=S.month;
+  renderOv();
+  const el=document.getElementById('ov');
+  el.style.display='flex';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
+  document.body.classList.add('locked');
+}
+function closeOv(){
+  document.getElementById('ov').classList.remove('open');
+  document.body.classList.remove('locked');
+  S.year=OV.year;S.month=OV.month;render();
+}
+function ovPrev(){if(OV.month===0){OV.month=11;OV.year--}else OV.month--;S.selDates=[];S.slotsByDate={};S.activeDate=null;renderOv()}
+function ovNext(){if(OV.month===11){OV.month=0;OV.year++}else OV.month++;S.selDates=[];S.slotsByDate={};S.activeDate=null;renderOv()}
+function ovTogDate(d){togDate(d);renderOv()}
+function ovSetAct(d){setAct(d);renderOv()}
+function ovTogSlot(s){togSlot(s);renderOv()}
+function ovContinue(){
+  if(totalPicked()<reqSlots())return toast(`Select ${reqSlots()} slot(s) to continue.`,'warn');
+  closeOv();S.step=3;render();
+}
+
+/* ═══════════════════════════════════════════════════
+   OVERLAY RENDER
+═══════════════════════════════════════════════════ */
+function renderOv(){
+  const {year,month}=OV;
+  const req=reqSlots(),picked=totalPicked();
+
+  const pkg=PKGS.find(p=>p.id===S.selPkg);
+  document.getElementById('ovSub').textContent=pkg?pkg.name:'Choose your sessions';
+  const pill=document.getElementById('ovPill');
+  pill.textContent=`${picked}/${req}`;
+  pill.className='ov-pill'+(picked>=req?' ready':'');
+  document.getElementById('ovMonth').textContent=MFL[month]+' '+year;
+
+  /* Day grid */
+  const fd=new Date(year,month,1).getDay();
+  const dm=new Date(year,month+1,0).getDate();
+  let html=DS.map(d=>`<div class="ov-dlbl">${d}</div>`).join('');
+  for(let i=0;i<fd;i++)html+=`<div class="ov-dc mt"></div>`;
+  for(let d=1;d<=dm;d++){
+    const dt=new Date(year,month,d);dt.setHours(0,0,0,0);
+    const key=dk(dt);const past=dt<now&&key!==tdK;
+    const st=dStat(key);const sel=S.selDates.includes(key);const act=S.activeDate===key;
+    const slotCnt=(S.slotsByDate[key]||[]).length;
+    let cls='ov-dc';
+    if(past)cls+=' past';
+    else{
+      if(key===tdK)cls+=' tod';
+      if(sel)cls+=' ov-sel';
+      else if(st==='full')cls+=' ov-full';
+      else if(st==='partial')cls+=' ov-partial';
+    }
+    const ring=act&&sel?' style="box-shadow:0 0 0 2.5px var(--accent);"':'';
+    let dots='';
+    if(slotCnt>0)dots+=`<div class="od" style="background:var(--accent)"></div>`;
+    if(st==='partial')dots+=`<div class="od" style="background:var(--amber)"></div>`;
+    const oc=past||st==='full'?'':(sel?`onclick="ovSetAct('${key}')"`:`onclick="ovTogDate('${key}')"`)
+    html+=`<div class="${cls}"${ring} ${oc} role="button" tabindex="0">
+      <div class="ov-num">${d}</div>
+      ${dots?`<div class="ov-dots">${dots}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('ovGrid').innerHTML=html;
+
+  /* Slot panel */
+  let sHTML='';
+  if(S.activeDate){
+    const cards=ALL.map(s=>{
+      const st=sStat(S.activeDate,s);
+      const isSel=(S.slotsByDate[S.activeDate]||[]).includes(s);
+      let cls='ov-slot';
+      if(st==='blocked')cls+=' ov-sbl';
+      else if(st==='booked')cls+=' ov-sb';
+      else if(isSel)cls+=' ov-sel';
+      const lbl=st==='blocked'?'unavailable':st==='booked'?'booked':'available';
+      return `<div class="${cls}" onclick="ovTogSlot('${s}')" role="button" tabindex="0">
+        <div class="ov-slot-time">${fmt(s)}</div>
+        <div class="ov-slot-lbl">${lbl}</div>
+      </div>`;
+    }).join('');
+    const openN=openSlots(S.activeDate).length;
+    sHTML=`<div class="ov-slots-wrap">
+      <div class="ov-slots-hdr"><span>${fdK(S.activeDate)}</span><span style="font-size:11px;color:var(--txt3)">${openN} open</span></div>
+      <div class="ov-slots-sub">Tap an open slot to add it to your schedule</div>
+      <div class="ov-slots-grid">${cards}</div>
+    </div>`;
+  }else{
+    sHTML=`<div class="ov-hint-empty"><div class="ov-hint-icon">👆</div><div class="ov-hint-txt">Tap a date above to see available times</div></div>`;
+  }
+  document.getElementById('ovSlots').innerHTML=sHTML;
+
+  /* CTA */
+  const ord=calcOrder();
+  document.getElementById('ovProg').textContent=`${picked} of ${req} sessions selected`;
+  document.getElementById('ovTotal').textContent=ord?money(ord.total):'';
+  const btn=document.getElementById('ovCtaBtn');
+  btn.disabled=picked<req;
+  btn.textContent=picked>=req?'Continue to Review →':`${req-picked} more slot${req-picked>1?'s':''} needed`;
+}
+
+/* ═══════════════════════════════════════════════════
+   DESKTOP RENDER
+═══════════════════════════════════════════════════ */
+function render(){document.getElementById('card').innerHTML=buildCard()}
+
+function buildCard(){
+  return buildHdr()+buildSteps()+`<div class="body-grid"><div class="col-left">${buildLeft()}</div><div class="col-right">${buildRight()}</div></div>`;
+}
+
+function buildHdr(){
+  const sc=S.sync==='live'?'live':S.sync==='error'?'err':'';
+  const sl=S.sync==='live'?'Live sync':'Local mode';
+  return `<div class="hdr">
+    <div class="hdr-left">
+      <div class="avatar">A</div>
+      <div><div class="hdr-name">Ahmed</div><div class="hdr-sub">Personal Training Coach</div></div>
+    </div>
+    <div class="hdr-right">
+      <div class="sync-pill ${sc}"><div class="sp-dot ${S.sync==='live'?'pulse':''}"></div>${sl}</div>
+      <div class="rate-tag">AED ${HOURLY}/hr</div>
+      <div class="rads">
+        ${['R','A','D','S'].map(l=>`<div class="r-item"><div class="r-led ${l==='A'&&S.sync!=='live'?'warn':'ok'}" id="led-${l}"></div>${l}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildSteps(){
+  const steps=[{n:1,lbl:'Package'},{n:2,lbl:'Schedule'},{n:3,lbl:'Review'}];
+  return `<div class="steps">${steps.map((st,i)=>`
+    <div class="step-item ${S.step===st.n?'active':S.step>st.n?'done':''}" onclick="goStep(${st.n})">
+      <div class="step-num">${S.step>st.n?'✓':st.n}</div>
+      <div class="step-lbl">${st.lbl}</div>
+    </div>${i<steps.length-1?'<div class="step-sep"></div>':''}`).join('')}</div>`;
+}
+
+function buildLeft(){
+  if(S.step===1)return buildPkgs();
+  if(S.step===2)return buildSched();
+  return buildReview();
+}
+
+function buildPkgs(){
+  const cards=PKGS.map(p=>`
+    <div class="pkg-card ${S.selPkg===p.id?'sel':''}" onclick="selPkg('${p.id}')">
+      <div class="pkg-check">
+        <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+          <path d="M1 3.5L3.5 6L8 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="pkg-top">
+        <div><div class="pkg-name">${p.name}</div><div class="pkg-sess">${p.sessions} sessions with Ahmed</div></div>
+        <div><div class="pkg-p-now">${money(p.price)}</div><div class="pkg-p-was">${money(p.was)}</div></div>
+      </div>
+      <div class="pkg-badges">
+        <span class="pkg-disc">${Math.round(p.disc*100)}% off</span>
+        <span class="pkg-save">Save ${money(p.save)}</span>
+      </div>
+    </div>`).join('');
+  return `<div class="pkg-list">${cards}</div>
+    <div class="step-nav"><button class="btn btn-gold" onclick="goStep(2)" ${S.selPkg?'':'disabled'}>Select dates &amp; times →</button></div>
+    <div class="syncbar"><div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>${S.sync==='live'?'Live sync — coach availability reflected':'Prices inc. 5% VAT · localStorage sync active'}</div>`;
+}
+
+function buildSched(){
+  const req=reqSlots(),picked=totalPicked();
+  const {year,month}=S;
+  if(mob()){
+    return `<button class="mob-trigger" onclick="openOv()">
+      <span class="mob-trigger-icon">📅</span>
+      <div class="mob-trigger-txt">
+        <span class="mob-trigger-title">${picked>0?`${picked}/${req} sessions selected`:'Open calendar'}</span>
+        <span class="mob-trigger-sub">${picked>0?'Tap to edit your sessions':'Choose dates and time slots'}</span>
+      </div>
+    </button>
+    <div class="step-nav">
+      <button class="btn" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-gold" onclick="goStep(3)" ${picked>=req?'':'disabled'}>Review order →</button>
+    </div>
+    <div class="syncbar"><div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>Live sync — blocked dates reflect coach availability</div>`;
+  }
+  /* Desktop inline calendar */
+  const fd=new Date(year,month,1).getDay();
+  const dm=new Date(year,month+1,0).getDate();
+  let cells=DS.map(d=>`<div class="dlbl">${d}</div>`).join('');
+  for(let i=0;i<fd;i++)cells+=`<div class="dc mt"></div>`;
+  for(let d=1;d<=dm;d++){
+    const dt=new Date(year,month,d);dt.setHours(0,0,0,0);
+    const key=dk(dt);const past=dt<now&&key!==tdK;
+    const st=dStat(key);const sel=S.selDates.includes(key);const act=S.activeDate===key;
+    const slotCnt=(S.slotsByDate[key]||[]).length;
+    let cls='dc';
+    if(past)cls+=' past';
+    else if(st==='full')cls+=' dc-full';
+    else if(sel)cls+=' sel';
+    else if(key===tdK)cls+=' tod';
+    if(st==='partial'&&!sel&&!past)cls+=' dc-partial';
+    const ring=act&&sel?' style="box-shadow:0 0 0 2px var(--accent)"':'';
+    let dots='';
+    if(slotCnt>0)dots+=`<div class="dd" style="background:var(--accent)"></div>`;
+    if(st==='partial')dots+=`<div class="dd" style="background:var(--amber)"></div>`;
+    const oc=past||st==='full'?'':(sel?`onclick="(()=>{setAct('${key}');render()})()"`:`onclick="(()=>{togDate('${key}');render()})()"`)
+    cells+=`<div class="${cls}"${ring} ${oc}>${d}${dots?`<div class="drow">${dots}</div>`:''}</div>`;
+  }
+  let slotSec='';
+  if(S.activeDate){
+    const cards=ALL.map(s=>{
+      const st=sStat(S.activeDate,s);
+      const isSel=(S.slotsByDate[S.activeDate]||[]).includes(s);
+      let cls='slot';
+      if(st==='blocked')cls+=' sbl';else if(st==='booked')cls+=' sb';else if(isSel)cls+=' sel';
+      const lbl=st==='blocked'?'unavailable':st==='booked'?'booked':'available';
+      return `<div class="${cls}" onclick="(()=>{togSlot('${s}');render()})()">
+        ${fmt(s)}<div class="slot-sub">${lbl}</div>
+      </div>`;
+    }).join('');
+    slotSec=`<div class="slots-section">
+      <div class="slots-hdr">${fdK(S.activeDate)} — <span>${picked}/${req}</span></div>
+      <div class="slot-grid">${cards}</div>
+    </div>`;
+  }
+  return `
+    <div class="cal-nav">
+      <div class="mnav">
+        <button class="nbtn" onclick="(()=>{if(S.month===0){S.month=11;S.year--}else S.month--;S.selDates=[];S.slotsByDate={};S.activeDate=null;render()})()">&#8249;</button>
+        <div class="cal-month-lbl">${MFL[month]} ${year}</div>
+        <button class="nbtn" onclick="(()=>{if(S.month===11){S.month=0;S.year++}else S.month++;S.selDates=[];S.slotsByDate={};S.activeDate=null;render()})()">&#8250;</button>
+      </div>
+    </div>
+    <div class="cal-grid">${cells}</div>
+    ${slotSec||`<div style="padding:14px;font-size:11px;color:var(--txt3)">Tap a date to view available slots</div>`}
+    <div class="legend">
+      <div class="leg-i"><div class="leg-sw" style="background:var(--accent-dim);border:1px solid var(--accent-mid)"></div>selected</div>
+      <div class="leg-i"><div class="leg-sw" style="background:var(--red-dim);border:1px solid var(--red-mid)"></div>unavailable</div>
+      <div class="leg-i"><div class="leg-sw" style="background:transparent;border:1px solid var(--amber-mid)"></div>limited</div>
+    </div>
+    <div class="step-nav">
+      <button class="btn" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-gold" onclick="goStep(3)" ${picked>=req?'':'disabled'}>Review order →</button>
+    </div>
+    <div class="syncbar"><div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>Live sync — blocked dates reflect coach availability</div>`;
+}
+
+function buildReview(){
+  const ord=calcOrder();if(!ord)return'';
+  const sess=[];S.selDates.forEach(d=>(S.slotsByDate[d]||[]).forEach(s=>sess.push({d,s})));
+  const rows=sess.map(({d,s})=>`<div class="rp-date-row" style="padding:6px 0;border-bottom:1px solid var(--border)">
+    <span class="rp-dk">${fdK(d)}</span><span class="rp-slot-pill">${fmt(s)}</span>
+  </div>`).join('');
+  return `<div style="padding:14px 16px;flex:1;overflow-y:auto">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--txt3);margin-bottom:10px">Scheduled sessions (${sess.length})</div>
+    ${rows}
+  </div>
+  <div class="step-nav">
+    <button class="btn" onclick="goStep(2)">← Edit</button>
+    <button class="btn btn-confirm" onclick="confirmBook()">Confirm &amp; pay →</button>
+  </div>
+  <div class="syncbar"><div class="sled"></div>All slots verified against coach calendar</div>`;
+}
+
+function buildRight(){
+  const ord=calcOrder();const p=ord?.pkg;
+  const picked=totalPicked(),req=reqSlots();
+  if(S.step===1){
+    if(!p)return`<div class="rp-head">Order summary</div>
+      <div class="rp-body"><div class="rp-empty"><div class="rp-empty-icon">📦</div><div class="rp-empty-txt">Select a package to see pricing &amp; savings</div></div></div>
+      <div class="syncbar"><div class="sled warn"></div>Prices inc. 5% VAT</div>`;
+    return`<div class="rp-head">Package booking</div>
+      <div class="rp-body">
+        <div class="rp-pkg-name">${p.name}</div>
+        <div class="rp-row"><span class="rp-lbl">${p.sessions} sessions</span></div>
+        <div class="rp-row" style="margin-top:8px"><span class="rp-lbl">Rate</span><span class="rp-val">AED ${HOURLY}/hr</span></div>
+        <div class="rp-row"><span class="rp-lbl">Package price</span><span class="rp-val">${money(p.price)}</span></div>
+        <div class="rp-row"><span class="rp-lbl rp-vat">Full price</span><span class="rp-val rp-vat" style="text-decoration:line-through">${money(p.was)}</span></div>
+        <hr class="rp-div"/>
+        <div class="rp-row"><span class="rp-lbl">Subtotal</span><span class="rp-val">${money(p.price)}</span></div>
+        <div class="rp-row"><span class="rp-lbl rp-vat">VAT (5%)</span><span class="rp-val rp-vat">${money(ord.vat)}</span></div>
+        <hr class="rp-div"/>
+        <div class="rp-row"><span class="rp-total-lbl">Total</span><span class="rp-total-val">${money(ord.total)}</span></div>
+        <div class="save-banner">🎉 You save ${money(p.save)}</div>
+      </div>
+      <div class="syncbar"><div class="sled warn"></div>Prices inc. 5% VAT</div>`;
+  }
+  if(S.step===2){
+    const prog=Math.min(picked/Math.max(req,1),1);const rem=req-picked;
+    return`<div class="rp-head">Session progress</div>
+      <div class="rp-body">
+        <div class="rp-pkg-name">${p?.name||'—'}</div>
+        <div class="rp-row"><span class="rp-lbl">Required</span><span class="rp-val">${req}</span></div>
+        <div class="rp-row"><span class="rp-lbl">Scheduled</span><span class="rp-val" style="color:var(--accent)">${picked}</span></div>
+        <div class="rp-row"><span class="rp-lbl">Remaining</span><span class="rp-val" style="color:${rem>0?'var(--txt2)':'var(--green)'}">${rem}</span></div>
+        <div class="rp-prog-bar"><div class="rp-prog-fill" style="width:${Math.round(prog*100)}%;background:${prog>=1?'var(--green)':'var(--accent)'}"></div></div>
+        ${S.selDates.map(d=>{const slots=S.slotsByDate[d]||[];return`<div class="rp-date-row" onclick="(()=>{setAct('${d}');render()})()">
+          <span class="rp-dk">${fdK(d)}</span>
+          ${slots.length?`<span class="rp-slot-pill">${slots.length} slot${slots.length>1?'s':''}</span>`:`<span class="rp-slot-none">tap to add</span>`}
+        </div>`;}).join('')}
+        ${ord?`<hr class="rp-div" style="margin-top:auto"/><div class="rp-row"><span class="rp-total-lbl">Total</span><span class="rp-total-val">${money(ord.total)}</span></div>`:''}
+      </div>
+      <div class="syncbar"><div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>Prices inc. 5% VAT</div>`;
+  }
+  return ord?`<div class="rp-head">Order summary</div>
+    <div class="rp-body">
+      <div class="rp-pkg-name">${p.name}</div>
+      <div class="rp-row"><span class="rp-lbl">Sessions</span><span class="rp-val">${picked}</span></div>
+      <div class="rp-row"><span class="rp-lbl">Package price</span><span class="rp-val">${money(p.price)}</span></div>
+      <hr class="rp-div"/>
+      <div class="rp-row"><span class="rp-lbl">Subtotal</span><span class="rp-val">${money(p.price)}</span></div>
+      <div class="rp-row"><span class="rp-lbl rp-vat">VAT (5%)</span><span class="rp-val rp-vat">${money(ord.vat)}</span></div>
+      <hr class="rp-div"/>
+      <div class="rp-row"><span class="rp-total-lbl">Total</span><span class="rp-total-val">${money(ord.total)}</span></div>
+      <div class="save-banner" style="margin-top:8px">🎉 You save ${money(p.save)}</div>
+    </div>
+    <div class="syncbar"><div class="sled"></div>Prices inc. 5% VAT</div>
+  `:'';
+}
+
+/* ═══════════════════════════════════════════════════
+   RADS + TOAST
+═══════════════════════════════════════════════════ */
+function updRads(){
+  ['R','D','S'].forEach(l=>{const e=document.getElementById('led-'+l);if(e)e.className='r-led ok'});
+  const a=document.getElementById('led-A');if(a)a.className='r-led '+(USE_FIREBASE?'ok':'warn');
+}
+let _t=null;
+function toast(msg,type='ok'){
+  const e=document.getElementById('toast');
+  e.textContent=msg;e.className='toast t-'+type+' show';
+  if(_t)clearTimeout(_t);_t=setTimeout(()=>e.classList.remove('show'),3200);
+}
+
+/* ═══════════════════════════════════════════════════
+   LOCAL SYNC BUS
+   Client READS coach availability changes.
+   Client WRITES sessions so coach sees bookings.
+═══════════════════════════════════════════════════ */
+window.addEventListener('storage',e=>{
+  if(!e.key)return;
+  if(e.key===NS+':availability'&&e.newValue){
+    try{DB.availability=JSON.parse(e.newValue)}catch(x){}
+    S.sync='live';render();
+    if(document.getElementById('ov').classList.contains('open'))renderOv();
+    toast('Coach updated availability','ok');
+  }
+  if(e.key===NS+':sessions'&&e.newValue){
+    try{DB.sessions=JSON.parse(e.newValue)}catch(x){}
+    render();
+    if(document.getElementById('ov').classList.contains('open'))renderOv();
+  }
+});
+
+/* ═══════════════════════════════════════════════════
+   FIREBASE RADS
+═══════════════════════════════════════════════════ */
+let db=null;
+function initFB(){
+  if(!USE_FIREBASE)return;
+  try{
+    firebase.initializeApp(FB_CFG);db=firebase.firestore();
+    /* Availability listener — coach writes appear on client in real time */
+    db.collection('availability').where('coachId','==',COACH_ID)
+      .onSnapshot(snap=>{
+        snap.docChanges().forEach(c=>{const d=c.doc.data();
+          if(c.type==='removed')delete DB.availability[d.date];else DB.availability[d.date]=d;
+        });
+        S.sync='live';render();
+        if(document.getElementById('ov').classList.contains('open'))renderOv();
+      },()=>{S.sync='error';render()});
+    /* Sessions listener — keep client state consistent */
+    db.collection('sessions').where('coachId','==',COACH_ID)
+      .onSnapshot(snap=>{
+        snap.docChanges().forEach(c=>{const d=c.doc.data();const k=d.date+'_'+d.timeSlot;
+          if(c.type==='removed')delete DB.sessions[k];else DB.sessions[k]=d;
+        });
+        render();
+      });
+  }catch(e){console.error(e);S.sync='error';render()}
+}
+async function fbConfirm(sess,ord){
+  if(!db)return;
+  try{
+    await db.runTransaction(async tx=>{
+      for(const {date:d,slot:s} of sess){
+        const ref=db.collection('sessions').doc(COACH_ID+'_'+CLIENT_ID+'_'+d+'_'+s);
+        const snap=await tx.get(ref);if(snap.exists)throw new Error('Already booked: '+s);
+        const aRef=db.collection('availability').doc(COACH_ID+'_'+d);
+        const aSnap=await tx.get(aRef);
+        if(aSnap.exists&&(aSnap.data().blockedSlots||[]).includes(s))throw new Error('Blocked: '+s);
+        tx.set(ref,{coachId:COACH_ID,clientId:CLIENT_ID,date:d,timeSlot:s,status:'booked',package:S.selPkg,totalAED:ord.total});
+      }
+    });
+  }catch(e){
+    toast('Booking conflict — please re-select slots.','err');
+    sess.forEach(({date:d,slot:s})=>delete DB.sessions[d+'_'+s]);
+    S.step=2;render();
+  }
+}
+
+/* ─ Theme + keyboard ─────────────────────────────── */
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+dbLoad();
+initFB();
+updRads();
+render();
+</script>
+</body>
+</html>

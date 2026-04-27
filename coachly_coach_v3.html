@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>Coach Availability — Ahmed · Coachly</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ═══════════════════════════════════════════════════
+   TOKENS — DARK (default)
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:          #0e0f11;
+  --card:        #161820;
+  --surface:     #1c1e26;
+  --surface2:    #21242f;
+  --border:      rgba(255,255,255,.07);
+  --border2:     rgba(255,255,255,.13);
+  --border3:     rgba(255,255,255,.20);
+
+  --txt:         #f0f1f5;
+  --txt2:        #9fa3b1;
+  --txt3:        #555869;
+
+  /* Coach accent = teal */
+  --accent:      #2dd4bf;
+  --accent-dim:  rgba(45,212,191,.10);
+  --accent-mid:  rgba(45,212,191,.28);
+  --accent-grad: linear-gradient(135deg,#1a8f80,#2dd4bf);
+
+  --green:       #3ecf8e;
+  --green-dim:   rgba(62,207,142,.10);
+  --green-mid:   rgba(62,207,142,.28);
+  --red:         #f06060;
+  --red-dim:     rgba(240,96,96,.10);
+  --red-mid:     rgba(240,96,96,.28);
+  --amber:       #e8a645;
+  --amber-dim:   rgba(232,166,69,.10);
+  --amber-mid:   rgba(232,166,69,.28);
+  --blue:        #60a5fa;
+  --blue-dim:    rgba(96,165,250,.10);
+  --blue-mid:    rgba(96,165,250,.28);
+
+  --ov-bg:       #0d0e10;
+  --ov-hdr:      #13151b;
+
+  --r:   14px; --r-sm: 10px; --r-xs: 7px;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.34,1.2,.64,1);
+  --font: 'Sora', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sat: env(safe-area-inset-top,0px);
+  --sab: env(safe-area-inset-bottom,0px);
+}
+
+/* ═══════════════════════════════════════════════════
+   TOKENS — LIGHT
+═══════════════════════════════════════════════════ */
+@media (prefers-color-scheme:light) {
+  :root {
+    --bg:         #eef0f5;
+    --card:       #ffffff;
+    --surface:    #f4f5f9;
+    --surface2:   #e8eaf0;
+    --border:     rgba(0,0,0,.07);
+    --border2:    rgba(0,0,0,.13);
+    --border3:    rgba(0,0,0,.20);
+    --txt:        #111318;
+    --txt2:       #5a5f6e;
+    --txt3:       #9197a6;
+    --accent:     #0d9488;
+    --accent-dim: rgba(13,148,136,.08);
+    --accent-mid: rgba(13,148,136,.24);
+    --accent-grad:linear-gradient(135deg,#0f766e,#0d9488);
+    --green:      #16a34a; --green-dim: rgba(22,163,74,.08);  --green-mid: rgba(22,163,74,.22);
+    --red:        #dc2626; --red-dim:   rgba(220,38,38,.08);  --red-mid:   rgba(220,38,38,.22);
+    --amber:      #d97706; --amber-dim: rgba(217,119,6,.08);  --amber-mid: rgba(217,119,6,.22);
+    --blue:       #2563eb; --blue-dim:  rgba(37,99,235,.08);  --blue-mid:  rgba(37,99,235,.22);
+    --ov-bg:      #f0f1f6;
+    --ov-hdr:     #ffffff;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;color-scheme:light dark}
+body{
+  font-family:var(--font);background:var(--bg);min-height:100vh;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:24px 16px 56px;transition:background .3s var(--ease);
+}
+body.locked{overflow:hidden}
+
+/* ═══════════════════════════════════════════════════
+   CARD SHELL
+═══════════════════════════════════════════════════ */
+.card{
+  width:100%;max-width:820px;background:var(--card);
+  border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.03);
+  transition:background .3s,border-color .3s;
+}
+
+/* ── Header ─────────────────────────────────────── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,var(--accent-dim),transparent 55%);
+}
+.hdr-left{display:flex;align-items:center;gap:12px}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--accent-grad);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:#0a1f1d;flex-shrink:0;
+  box-shadow:0 0 0 2.5px var(--accent-mid);
+}
+.hdr-name{font-size:14px;font-weight:600;color:var(--txt)}
+.hdr-sub{font-size:11px;color:var(--txt2);margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.sync-pill{
+  display:flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:10px;font-weight:500;
+  padding:4px 9px;border-radius:20px;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--txt3);transition:all .3s;
+}
+.sync-pill.live{color:var(--green);background:var(--green-dim);border-color:var(--green-mid)}
+.sync-pill.err {color:var(--red);  background:var(--red-dim);  border-color:var(--red-mid)}
+.sp-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.sp-dot.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.role-tag{
+  font-family:var(--mono);font-size:11px;font-weight:500;
+  color:var(--accent);background:var(--accent-dim);
+  border:1px solid var(--accent-mid);padding:4px 10px;border-radius:20px;
+}
+.rads{display:flex;gap:5px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--txt3)}
+.r-item{display:flex;align-items:center;gap:3px}
+.r-led{width:5px;height:5px;border-radius:50%;transition:background .3s}
+.r-led.ok  {background:var(--green);box-shadow:0 0 5px var(--green)}
+.r-led.warn{background:var(--amber)}
+.r-led.err {background:var(--red)}
+
+/* ── Desktop grid ───────────────────────────────── */
+.body-grid{display:grid;grid-template-columns:1fr 264px;min-height:500px}
+.col-left{border-right:1px solid var(--border);display:flex;flex-direction:column}
+.col-right{display:flex;flex-direction:column}
+
+/* ── Calendar nav (desktop) ─────────────────────── */
+.cal-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--border);
+}
+.cal-month-lbl{font-size:13px;font-weight:600;color:var(--txt)}
+.cal-count{font-size:11px;font-family:var(--mono);color:var(--txt3)}
+.mnav{display:flex;align-items:center;gap:8px}
+.nbtn{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xs);
+  min-width:36px;min-height:44px;padding:0 10px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:14px;color:var(--txt2);
+  transition:all .15s var(--ease);font-family:var(--font);
+}
+.nbtn:hover{background:var(--surface2);border-color:var(--border2);color:var(--txt)}
+
+/* ── Desktop day grid ───────────────────────────── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:10px 12px}
+.dlbl{
+  text-align:center;font-size:9px;font-family:var(--mono);
+  color:var(--txt3);padding:2px 0 6px;letter-spacing:.06em;text-transform:uppercase;
+}
+.dc{
+  position:relative;aspect-ratio:1;min-height:36px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border-radius:var(--r-xs);
+  font-size:11px;font-family:var(--mono);color:var(--txt2);
+  border:1px solid transparent;
+  transition:all .15s var(--ease);user-select:none;
+}
+.dc:active:not(.mt):not(.past):not(.dc-full){transform:scale(.88)}
+.dc:hover:not(.mt):not(.past):not(.dc-full){background:var(--surface);border-color:var(--border);color:var(--txt)}
+.dc.tod{color:var(--txt);font-weight:600}
+.dc.tod::after{
+  content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:3px;height:3px;border-radius:50%;background:var(--accent);
+}
+.dc.dc-sel    {background:var(--accent-dim);border-color:var(--accent-mid);color:var(--accent);font-weight:600}
+.dc.dc-partial{background:var(--amber-dim); border-color:var(--amber-mid); color:var(--amber)}
+.dc.dc-full   {background:var(--red-dim);   border-color:var(--red-mid);   color:var(--red);text-decoration:line-through;opacity:.65;cursor:not-allowed}
+.dc.dc-bkd    {border-color:var(--blue-mid)}
+.dc.past{opacity:.22;cursor:default;pointer-events:none}
+.dc.mt  {cursor:default;pointer-events:none}
+.drow{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.dd{width:3px;height:3px;border-radius:50%}
+
+/* ── Legend ─────────────────────────────────────── */
+.legend{display:flex;flex-wrap:wrap;gap:7px;padding:8px 12px;border-top:1px solid var(--border)}
+.leg-i{display:flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);color:var(--txt3)}
+.leg-sw{width:9px;height:9px;border-radius:2px}
+
+/* ── Sync footer ────────────────────────────────── */
+.syncbar{
+  display:flex;align-items:center;gap:7px;padding:8px 14px;
+  border-top:1px solid var(--border);
+  font-size:10px;font-family:var(--mono);color:var(--txt3);
+}
+.sled{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0}
+.sled.warn{background:var(--amber);box-shadow:none}
+.sled.err {background:var(--red);  box-shadow:none}
+
+/* ── Right panel ────────────────────────────────── */
+.rp-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--border);
+}
+.rp-title{font-size:13px;font-weight:500;color:var(--txt)}
+.rp-meta {font-size:11px;font-family:var(--mono);color:var(--txt3)}
+.rp-dhead{padding:8px 14px;border-bottom:1px solid var(--border);font-size:11px;color:var(--txt2)}
+.rp-dhead strong{font-family:var(--mono);color:var(--accent);font-size:12px}
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px 12px;overflow-y:auto;max-height:290px}
+.slot{
+  padding:9px 6px;border-radius:var(--r-xs);border:1px solid var(--border);
+  font-size:10px;font-family:var(--mono);text-align:center;cursor:pointer;
+  color:var(--txt2);background:var(--surface);
+  transition:all .15s var(--ease);line-height:1.4;
+  min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.slot:hover:not(.sb){border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.slot.sc {border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent);font-weight:600}
+.slot.sbl{border-color:var(--red-mid);  background:var(--red-dim);   color:var(--red);text-decoration:line-through}
+.slot.sc.sbl{border-color:var(--amber-mid);background:var(--amber-dim);color:var(--amber);text-decoration:none}
+.slot.sb {border-color:var(--blue-mid); background:var(--blue-dim);  color:var(--blue);cursor:not-allowed}
+.slot-sub{font-size:9px;opacity:.65;margin-top:1px}
+.act-bar{padding:10px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.act-hint{font-size:10px;font-family:var(--mono);color:var(--txt3);text-align:center}
+.act-row{display:flex;gap:6px}
+.btn{
+  flex:1;padding:10px;border-radius:var(--r-sm);border:1px solid var(--border);
+  font-size:11px;font-weight:600;cursor:pointer;
+  background:var(--surface);color:var(--txt2);
+  transition:all .15s var(--ease);font-family:var(--font);
+  min-height:44px;display:flex;align-items:center;justify-content:center;
+}
+.btn:hover:not(:disabled){background:var(--surface2)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-blk{border-color:var(--red-mid);color:var(--red)}
+.btn-blk:hover:not(:disabled){background:var(--red-dim)}
+.btn-opn{border-color:var(--green-mid);color:var(--green)}
+.btn-opn:hover:not(:disabled){background:var(--green-dim)}
+.chips-wrap{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px;border-bottom:1px solid var(--border);min-height:34px;align-items:center}
+.chip{
+  display:flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);
+  color:var(--accent);background:var(--accent-dim);border:1px solid var(--accent-mid);
+  padding:2px 7px;border-radius:4px;cursor:pointer;transition:border-color .12s;
+}
+.chip:hover{border-color:var(--accent)}
+.chip-x{opacity:.5;font-size:12px;line-height:1}
+.chip-x:hover{opacity:1}
+.chips-empty{font-size:10px;font-family:var(--mono);color:var(--txt3)}
+.empty-panel{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;padding:32px 16px;text-align:center;
+}
+.empty-icon{font-size:28px;opacity:.28}
+.empty-lbl{font-size:11px;color:var(--txt3);line-height:1.6}
+
+/* ═══════════════════════════════════════════════════
+   MOBILE TRIGGER BUTTON
+═══════════════════════════════════════════════════ */
+.mob-trigger{
+  margin:14px;padding:15px 18px;border-radius:13px;
+  border:1.5px dashed var(--border2);background:var(--surface);color:var(--txt2);
+  font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);
+  display:flex;align-items:center;gap:12px;min-height:58px;
+  transition:all .2s var(--ease);-webkit-tap-highlight-color:transparent;
+}
+.mob-trigger:hover{border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.mob-trigger:active{transform:scale(.98)}
+.mob-trigger-icon{font-size:22px;flex-shrink:0}
+.mob-trigger-txt{display:flex;flex-direction:column;gap:2px;text-align:left}
+.mob-trigger-title{font-size:13px;font-weight:600;color:var(--txt)}
+.mob-trigger-sub{font-size:11px;color:var(--txt3)}
+
+/* ═══════════════════════════════════════════════════
+   FULLSCREEN OVERLAY
+═══════════════════════════════════════════════════ */
+.ov{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--ov-bg);
+  display:flex;flex-direction:column;
+  transform:translateY(100%);opacity:0;
+  transition:transform .30s var(--ease),opacity .30s var(--ease);
+  padding-bottom:var(--sab);
+}
+.ov.open{transform:translateY(0);opacity:1}
+
+/* Overlay header */
+.ov-hdr{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;padding-top:calc(12px + var(--sat));
+  background:var(--ov-hdr);border-bottom:1px solid var(--border);
+  flex-shrink:0;min-height:62px;
+}
+.ov-back{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:20px;color:var(--txt2);flex-shrink:0;
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.ov-back:active{background:var(--surface2);transform:scale(.88)}
+.ov-hdr-info{flex:1;min-width:0}
+.ov-hdr-title{font-size:17px;font-weight:700;color:var(--txt);letter-spacing:-.01em}
+.ov-hdr-sub  {font-size:11px;color:var(--txt3);margin-top:2px}
+.ov-pill{
+  font-size:11px;font-family:var(--mono);font-weight:600;
+  color:var(--accent);background:var(--accent-dim);
+  border:1px solid var(--accent-mid);padding:5px 11px;border-radius:20px;flex-shrink:0;
+  transition:all .2s;
+}
+.ov-pill.ready{color:var(--green);background:var(--green-dim);border-color:var(--green-mid)}
+
+/* Overlay scrollable body */
+.ov-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* Overlay month nav */
+.ov-mnav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;border-bottom:1px solid var(--border);
+}
+.ov-month-lbl{font-size:16px;font-weight:700;color:var(--txt);letter-spacing:-.01em}
+.ov-nbtn{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:22px;color:var(--txt2);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.ov-nbtn:active{background:var(--surface2);transform:scale(.88)}
+
+/* Overlay day grid — full width, 46px cells */
+.ov-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:12px 12px 8px}
+.ov-dlbl{
+  text-align:center;font-size:10px;font-family:var(--mono);color:var(--txt3);
+  padding:4px 0 8px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;
+}
+.ov-dc{
+  position:relative;min-height:48px;width:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:pointer;border-radius:11px;font-family:var(--mono);font-weight:600;
+  color:var(--txt2);border:1.5px solid transparent;
+  transition:background .15s,border-color .15s,color .15s,transform .12s var(--ease);
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.ov-dc:active:not(.mt):not(.past):not(.ov-full){transform:scale(.84)}
+.ov-dc:hover:not(.mt):not(.past):not(.ov-full){background:var(--surface);border-color:var(--border)}
+.ov-dc.tod .ov-num{position:relative}
+.ov-dc.tod .ov-num::after{
+  content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+  width:4px;height:4px;border-radius:50%;background:var(--accent);
+}
+.ov-dc.ov-sel    {background:var(--accent-dim);border-color:var(--accent-mid);color:var(--accent)}
+.ov-dc.ov-partial{background:var(--amber-dim); border-color:var(--amber-mid); color:var(--amber)}
+.ov-dc.ov-full   {background:var(--red-dim);border-color:var(--red-mid);color:var(--red);text-decoration:line-through;opacity:.5;cursor:not-allowed}
+.ov-dc.past{opacity:.2;cursor:default;pointer-events:none}
+.ov-dc.mt  {cursor:default;pointer-events:none}
+.ov-num{font-size:15px;font-weight:700;line-height:1}
+.ov-dots{display:flex;gap:2px;height:5px;align-items:center}
+.od{width:4px;height:4px;border-radius:50%}
+
+/* Overlay legend */
+.ov-legend{
+  display:flex;gap:10px;padding:6px 14px 10px;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border);
+}
+.ov-leg{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;font-family:var(--mono);color:var(--txt3)}
+.ov-leg-sw{width:10px;height:10px;border-radius:3px}
+
+/* Overlay slot panel — slides up */
+.ov-slots-wrap{padding:14px 16px;animation:slideUp .22s var(--ease) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.ov-slots-hdr{
+  font-size:14px;font-weight:700;color:var(--txt);margin-bottom:4px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.ov-slots-sub{font-size:11px;color:var(--txt3);margin-bottom:13px}
+.ov-slots-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+/* 52px mobile slot tiles */
+.ov-slot{
+  padding:11px 8px;border-radius:11px;border:1.5px solid var(--border);
+  font-size:12px;font-family:var(--mono);text-align:center;cursor:pointer;
+  color:var(--txt2);background:var(--surface);
+  transition:all .15s var(--ease);min-height:54px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  -webkit-tap-highlight-color:transparent;
+}
+.ov-slot:active:not(.ov-sb){transform:scale(.91)}
+.ov-slot:hover:not(.ov-sb){border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent)}
+.ov-slot.ov-sc  {border-color:var(--accent-mid);background:var(--accent-dim);color:var(--accent);font-weight:700}
+.ov-slot.ov-sbl {border-color:var(--red-mid);   background:var(--red-dim);   color:var(--red);text-decoration:line-through}
+.ov-slot.ov-sc.ov-sbl{border-color:var(--amber-mid);background:var(--amber-dim);color:var(--amber);text-decoration:none}
+.ov-slot.ov-sb  {border-color:var(--blue-mid);  background:var(--blue-dim);  color:var(--blue);cursor:not-allowed}
+.ov-slot-time{font-size:13px;font-weight:700;line-height:1}
+.ov-slot-lbl {font-size:10px;opacity:.65;margin-top:1px}
+
+/* Tap hint when no date selected */
+.ov-hint-empty{
+  text-align:center;padding:28px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.ov-hint-icon{font-size:36px;opacity:.28}
+.ov-hint-txt{font-size:13px;color:var(--txt3);line-height:1.5}
+
+/* ── Sticky CTA bar ─────────────────────────────── */
+.ov-cta{
+  flex-shrink:0;padding:12px 16px;padding-bottom:calc(12px + var(--sab));
+  background:var(--ov-hdr);border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:9px;
+}
+.ov-cta-info{display:flex;justify-content:space-between;align-items:center}
+.ov-cta-hint{font-size:11px;font-family:var(--mono);color:var(--txt3)}
+.ov-cta-btns{display:flex;gap:9px}
+.ov-btn{
+  flex:1;min-height:54px;border-radius:14px;border:none;
+  font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:all .2s var(--ease);-webkit-tap-highlight-color:transparent;
+  letter-spacing:-.01em;
+}
+.ov-btn:active:not(:disabled){transform:scale(.95)}
+.ov-btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.ov-btn-blk{
+  background:var(--red-dim);border:1.5px solid var(--red-mid);color:var(--red);
+  box-shadow:0 4px 14px rgba(240,96,96,.14);
+}
+.ov-btn-opn{
+  background:var(--green-dim);border:1.5px solid var(--green-mid);color:var(--green);
+  box-shadow:0 4px 14px rgba(62,207,142,.14);
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-sm);
+  padding:9px 20px;font-size:12px;font-family:var(--mono);color:var(--txt);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.28);white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.t-ok  {border-color:var(--green-mid)}
+.toast.t-err {border-color:var(--red-mid)}
+.toast.t-warn{border-color:var(--amber-mid)}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (min-width:769px){
+  .ov{display:none!important}
+  .mob-trigger{display:none!important}
+}
+@media (max-width:768px){
+  body{padding:12px 10px 36px}
+  .card{border-radius:16px}
+  .body-grid{grid-template-columns:1fr}
+  .col-left{border-right:none;border-bottom:1px solid var(--border)}
+  .col-right{display:none}
+  .desk-only{display:none!important}
+}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="card" id="card"></div>
+
+<!-- ══ MOBILE FULLSCREEN OVERLAY ══ -->
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Manage availability">
+  <div class="ov-hdr">
+    <button class="ov-back" onclick="closeOv()" aria-label="Back">←</button>
+    <div class="ov-hdr-info">
+      <div class="ov-hdr-title">Availability</div>
+      <div class="ov-hdr-sub" id="ovSub">Select dates to manage</div>
+    </div>
+    <div class="ov-pill" id="ovPill">0 dates</div>
+  </div>
+  <div class="ov-body">
+    <div class="ov-mnav">
+      <button class="ov-nbtn" onclick="ovPrev()">‹</button>
+      <div class="ov-month-lbl" id="ovMonth"></div>
+      <button class="ov-nbtn" onclick="ovNext()">›</button>
+    </div>
+    <div class="ov-grid" id="ovGrid"></div>
+    <div class="ov-legend">
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:var(--accent-dim);border:1.5px solid var(--accent-mid)"></div>Selected</div>
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:var(--red-dim);border:1.5px solid var(--red-mid)"></div>Fully blocked</div>
+      <div class="ov-leg"><div class="ov-leg-sw" style="background:var(--amber-dim);border:1.5px solid var(--amber-mid)"></div>Partial</div>
+      <div class="ov-leg"><div class="od" style="background:var(--blue);display:inline-block"></div>Bookings</div>
+    </div>
+    <div id="ovSlots"></div>
+  </div>
+  <div class="ov-cta">
+    <div class="ov-cta-info">
+      <span class="ov-cta-hint" id="ovCtaHint">Tap a date, then select slots</span>
+    </div>
+    <div class="ov-cta-btns">
+      <button class="ov-btn ov-btn-blk" id="ovBtnBlk" onclick="ovApply('block')" disabled>🚫 Block</button>
+      <button class="ov-btn ov-btn-opn" id="ovBtnOpn" onclick="ovApply('open')"  disabled>✅ Open</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   CONFIG — identical values required in both cards
+═══════════════════════════════════════════════════ */
+const USE_FIREBASE = false;
+const FB_CFG = {
+  apiKey:'YOUR_API_KEY', authDomain:'YOUR_PROJECT.firebaseapp.com',
+  projectId:'YOUR_PROJECT_ID', storageBucket:'YOUR_PROJECT.appspot.com',
+  appId:'YOUR_APP_ID'
+};
+const COACH_ID = 'coach_001';
+const NS       = 'coachly_v1';   /* shared localStorage namespace */
+
+/* ─ Constants ──────────────────────────────────── */
+const DS  = ['S','M','T','W','T','F','S'];
+const MFL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MSH = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ALL = ['06:00','07:00','08:00','09:00','10:00','11:00','17:00','18:00','19:00','20:00'];
+
+const fmt  = t=>{const H=+t.split(':')[0];return(H===0?12:H>12?H-12:H)+':00'+(H<12?' AM':' PM')};
+const now  = new Date(); now.setHours(0,0,0,0);
+const dk   = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tdK  = dk(now);
+const fdK  = d=>{const[,m,day]=d.split('-');return MSH[+m-1]+' '+parseInt(day)};
+const mob  = ()=>window.innerWidth<=768;
+
+/* ═══════════════════════════════════════════════════
+   SHARED STATE — single source of truth
+   Schema mirrors Firestore documents exactly.
+═══════════════════════════════════════════════════ */
+const DB = {
+  availability: {},  /* [dateKey] = {coachId,date,status,blockedSlots[]} */
+  sessions:     {}   /* [dateKey_slot] = {coachId,clientId,date,timeSlot,status} */
+};
+
+/* ─ localStorage sync (local mode) ──────────────── */
+function dbLoad(){
+  try{
+    const a=localStorage.getItem(NS+':availability');
+    const s=localStorage.getItem(NS+':sessions');
+    if(a) DB.availability=JSON.parse(a);
+    if(s) DB.sessions    =JSON.parse(s);
+  }catch(e){}
+}
+function dbSave(){
+  if(USE_FIREBASE) return;
+  try{
+    localStorage.setItem(NS+':availability',JSON.stringify(DB.availability));
+    localStorage.setItem(NS+':sessions',    JSON.stringify(DB.sessions));
+  }catch(e){}
+}
+function dbSeed(){
+  if(Object.keys(DB.sessions).length>0) return;
+  ['08:00','09:00','17:00'].forEach(s=>{
+    DB.sessions[tdK+'_'+s]={coachId:COACH_ID,clientId:'client_001',date:tdK,timeSlot:s,status:'booked'};
+  });
+  dbSave();
+}
+
+/* ─ Status helpers ───────────────────────────────── */
+const isBooked =(d,s)=>!!DB.sessions[d+'_'+s];
+const isBlocked=(d,s)=>{const r=DB.availability[d];return !!(r&&r.blockedSlots&&r.blockedSlots.includes(s))};
+const sStat    =(d,s)=>isBooked(d,s)?'booked':isBlocked(d,s)?'blocked':'open';
+
+/* CRITICAL — sole authority for partial/full status */
+function recompute(d){
+  const r=DB.availability[d]; if(!r) return;
+  const blk=r.blockedSlots||[];
+  const mgb=ALL.filter(s=>!isBooked(d,s));
+  if(!blk.length){delete DB.availability[d];return}
+  r.status=(mgb.length>0&&mgb.every(s=>blk.includes(s)))?'blocked_full':'blocked_partial';
+}
+function dStat(d){const r=DB.availability[d];return r?r.status:'open'}
+
+/* ═══════════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════════ */
+const S={
+  year:now.getFullYear(),month:now.getMonth(),
+  selDates:[],activeDate:null,selSlots:[],
+  sync:'local',lastAct:null
+};
+const OV={year:now.getFullYear(),month:now.getMonth()};
+
+/* ─ Date / slot interactions ─────────────────────── */
+function togDate(d){
+  const i=S.selDates.indexOf(d);
+  if(i>=0){S.selDates.splice(i,1);if(S.activeDate===d)S.activeDate=S.selDates[S.selDates.length-1]||null}
+  else{S.selDates.push(d);S.activeDate=d}
+  S.selSlots=[];
+}
+function setAct(d){if(!S.selDates.includes(d))return;S.activeDate=d;S.selSlots=[]}
+function remDate(d){
+  const i=S.selDates.indexOf(d);if(i<0)return;
+  S.selDates.splice(i,1);
+  if(S.activeDate===d)S.activeDate=S.selDates[S.selDates.length-1]||null;
+  S.selSlots=[];
+}
+function togSlot(s){
+  if(!S.activeDate||isBooked(S.activeDate,s))return;
+  const i=S.selSlots.indexOf(s);
+  if(i>=0)S.selSlots.splice(i,1);else S.selSlots.push(s);
+}
+
+/* ─ Core write ───────────────────────────────────── */
+function apply(action){
+  if(!S.selSlots.length||!S.selDates.length)return;
+  let w=0;
+  S.selDates.forEach(d=>{
+    S.selSlots.forEach(s=>{
+      if(isBooked(d,s))return;
+      if(!DB.availability[d])DB.availability[d]={coachId:COACH_ID,date:d,blockedSlots:[],status:'blocked_partial'};
+      const bl=DB.availability[d].blockedSlots;
+      if(action==='block'){if(!bl.includes(s)){bl.push(s);w++}}
+      else{const i=bl.indexOf(s);if(i>=0){bl.splice(i,1);w++}}
+      recompute(d);
+    });
+  });
+  if(!w){toast('No change — already in that state.','warn');return}
+  S.lastAct={action,dates:S.selDates.length,slots:w};
+  S.selSlots=[];
+  dbSave();
+  if(USE_FIREBASE)fbWrite([...S.selDates]);
+  updRads();
+  toast(`${action==='block'?'Blocked':'Opened'} ${w} slot(s) across ${S.selDates.length} date(s)`,action==='block'?'warn':'ok');
+  render();
+}
+
+/* ═══════════════════════════════════════════════════
+   OVERLAY CONTROL
+═══════════════════════════════════════════════════ */
+function openOv(){
+  OV.year=S.year;OV.month=S.month;
+  renderOv();
+  const el=document.getElementById('ov');
+  el.style.display='flex';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
+  document.body.classList.add('locked');
+}
+function closeOv(){
+  document.getElementById('ov').classList.remove('open');
+  document.body.classList.remove('locked');
+  S.year=OV.year;S.month=OV.month;
+  render();
+}
+function ovPrev(){if(OV.month===0){OV.month=11;OV.year--}else OV.month--;S.selDates=[];S.selSlots=[];S.activeDate=null;renderOv()}
+function ovNext(){if(OV.month===11){OV.month=0;OV.year++}else OV.month++;S.selDates=[];S.selSlots=[];S.activeDate=null;renderOv()}
+function ovTogDate(d){togDate(d);renderOv()}
+function ovSetAct(d){setAct(d);renderOv()}
+function ovTogSlot(s){togSlot(s);renderOv()}
+function ovApply(a){apply(a);renderOv()}
+
+/* ═══════════════════════════════════════════════════
+   OVERLAY RENDER
+═══════════════════════════════════════════════════ */
+function renderOv(){
+  const {year,month}=OV;
+  const sc=S.selSlots.length,dc=S.selDates.length;
+
+  document.getElementById('ovSub').textContent=dc>0?`${dc} date${dc>1?'s':''} selected`:'Select dates to manage';
+  const pill=document.getElementById('ovPill');
+  pill.textContent=sc>0?`${sc} slot${sc>1?'s':''} staged`:`${dc} date${dc!==1?'s':''}`;
+  pill.className='ov-pill'+(sc>0?' ready':'');
+  document.getElementById('ovMonth').textContent=MFL[month]+' '+year;
+
+  /* Day grid */
+  const fd=new Date(year,month,1).getDay();
+  const dm=new Date(year,month+1,0).getDate();
+  let html=DS.map(d=>`<div class="ov-dlbl">${d}</div>`).join('');
+  for(let i=0;i<fd;i++)html+=`<div class="ov-dc mt"></div>`;
+  for(let d=1;d<=dm;d++){
+    const dt=new Date(year,month,d);dt.setHours(0,0,0,0);
+    const key=dk(dt);
+    const past=dt<now&&key!==tdK;
+    const st=dStat(key);
+    const sel=S.selDates.includes(key);
+    const act=S.activeDate===key;
+    const bkd=ALL.filter(s=>isBooked(key,s)).length;
+    let cls='ov-dc';
+    if(past)cls+=' past';
+    else{
+      if(key===tdK)cls+=' tod';
+      if(sel)cls+=' ov-sel';
+      else if(st==='blocked_full')cls+=' ov-full';
+      else if(st==='blocked_partial')cls+=' ov-partial';
+    }
+    const ring=act&&sel?' style="box-shadow:0 0 0 2.5px var(--accent);"':'';
+    let dots='';
+    if(bkd)dots+=`<div class="od" style="background:var(--blue)"></div>`;
+    if(st==='blocked_full')dots+=`<div class="od" style="background:var(--red)"></div>`;
+    else if(st==='blocked_partial')dots+=`<div class="od" style="background:var(--amber)"></div>`;
+    const oc=past?'':(sel?`onclick="ovSetAct('${key}')"`:`onclick="ovTogDate('${key}')"`)
+    html+=`<div class="${cls}"${ring} ${oc} role="button" tabindex="0">
+      <div class="ov-num">${d}</div>
+      ${dots?`<div class="ov-dots">${dots}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('ovGrid').innerHTML=html;
+
+  /* Slot panel */
+  let sHTML='';
+  if(S.activeDate){
+    const cards=ALL.map(s=>{
+      const st=sStat(S.activeDate,s);
+      const ch=S.selSlots.includes(s);
+      let cls='ov-slot';
+      if(st==='booked')cls+=' ov-sb';
+      if(st==='blocked')cls+=' ov-sbl';
+      if(ch&&st!=='booked')cls+=' ov-sc';
+      const lbl=st==='booked'?'booked':st==='blocked'&&ch?'will open':st==='blocked'?'blocked':ch?'will block':'available';
+      return `<div class="${cls}" onclick="ovTogSlot('${s}')" role="button" tabindex="0">
+        <div class="ov-slot-time">${fmt(s)}</div>
+        <div class="ov-slot-lbl">${lbl}</div>
+      </div>`;
+    }).join('');
+    const openN=ALL.filter(s=>sStat(S.activeDate,s)==='open').length;
+    sHTML=`<div class="ov-slots-wrap">
+      <div class="ov-slots-hdr"><span>${fdK(S.activeDate)}</span><span style="font-size:11px;color:var(--txt3)">${openN} open</span></div>
+      <div class="ov-slots-sub">Stage slots, then tap Block or Open</div>
+      <div class="ov-slots-grid">${cards}</div>
+    </div>`;
+  }else{
+    sHTML=`<div class="ov-hint-empty"><div class="ov-hint-icon">📅</div><div class="ov-hint-txt">Tap any date to see its time slots</div></div>`;
+  }
+  document.getElementById('ovSlots').innerHTML=sHTML;
+
+  /* CTA */
+  let hint='Tap a date, then select slots';
+  if(sc>0&&dc>0){
+    const bl=S.selSlots.filter(s=>S.activeDate&&isBlocked(S.activeDate,s)).length;
+    const op=sc-bl;const pts=[];
+    if(op>0)pts.push(`block ${op}`);if(bl>0)pts.push(`open ${bl}`);
+    hint=`Ready to ${pts.join(' + ')} across ${dc} date${dc>1?'s':''}`;
+  }
+  document.getElementById('ovCtaHint').textContent=hint;
+  document.getElementById('ovBtnBlk').disabled=sc===0||dc===0;
+  document.getElementById('ovBtnOpn').disabled=sc===0||dc===0;
+}
+
+/* ═══════════════════════════════════════════════════
+   DESKTOP RENDER
+═══════════════════════════════════════════════════ */
+function render(){document.getElementById('card').innerHTML=buildCard()}
+
+function buildCard(){
+  return buildHdr()+`<div class="body-grid"><div class="col-left">${buildLeft()}</div><div class="col-right">${buildRight()}</div></div>`;
+}
+
+function buildHdr(){
+  const sc=S.sync==='live'?'live':S.sync==='error'?'err':'';
+  const sl=S.sync==='live'?'Live sync':'Local mode';
+  return `<div class="hdr">
+    <div class="hdr-left">
+      <div class="avatar">A</div>
+      <div><div class="hdr-name">Ahmed</div><div class="hdr-sub">Availability Management</div></div>
+    </div>
+    <div class="hdr-right">
+      <div class="sync-pill ${sc}"><div class="sp-dot ${S.sync==='live'?'pulse':''}"></div>${sl}</div>
+      <div class="role-tag">Coach</div>
+      <div class="rads">
+        ${['R','A','D','S'].map(l=>`<div class="r-item"><div class="r-led ${l==='A'&&S.sync!=='live'?'warn':'ok'}" id="led-${l}"></div>${l}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildLeft(){
+  const {year,month}=S;
+  const dateCount=S.selDates.length;
+  const syncMsg=S.lastAct
+    ?`Last: ${S.lastAct.action==='block'?'blocked':'opened'} ${S.lastAct.slots} slot(s) × ${S.lastAct.dates} date(s) — synced`
+    :S.sync==='live'?'Live Firestore — client sees changes instantly':'localStorage sync · open client card in another tab';
+
+  if(mob()){
+    return `<button class="mob-trigger" onclick="openOv()">
+      <span class="mob-trigger-icon">📅</span>
+      <div class="mob-trigger-txt">
+        <span class="mob-trigger-title">${dateCount>0?`${dateCount} date${dateCount>1?'s':''} selected`:'Manage availability'}</span>
+        <span class="mob-trigger-sub">${S.sync==='live'?'Live sync active':'Tap to block or open slots'}</span>
+      </div>
+    </button>
+    <div class="syncbar" style="border-top:none">
+      <div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>${syncMsg}
+    </div>`;
+  }
+
+  const fd=new Date(year,month,1).getDay();
+  const dm=new Date(year,month+1,0).getDate();
+  let cells=DS.map(d=>`<div class="dlbl">${d}</div>`).join('');
+  for(let i=0;i<fd;i++)cells+=`<div class="dc mt"></div>`;
+  for(let d=1;d<=dm;d++){
+    const dt=new Date(year,month,d);dt.setHours(0,0,0,0);
+    const key=dk(dt);const past=dt<now&&key!==tdK;
+    const st=dStat(key);const sel=S.selDates.includes(key);const act=S.activeDate===key;
+    const bkd=ALL.filter(s=>isBooked(key,s)).length;
+    let cls='dc';
+    if(past)cls+=' past';
+    else{
+      if(key===tdK)cls+=' tod';
+      if(sel)cls+=' dc-sel';
+      else if(st==='blocked_full')cls+=' dc-full';
+      else if(st==='blocked_partial')cls+=' dc-partial';
+      if(bkd&&!sel)cls+=' dc-bkd';
+    }
+    const ring=act&&sel?' style="box-shadow:0 0 0 2px var(--accent)"':'';
+    let dots='';
+    if(bkd)dots+=`<div class="dd" style="background:var(--blue)"></div>`;
+    if(st==='blocked_full')dots+=`<div class="dd" style="background:var(--red)"></div>`;
+    else if(st==='blocked_partial')dots+=`<div class="dd" style="background:var(--amber)"></div>`;
+    const oc=past?'':`onclick="(()=>{togDate('${key}');render()})()"`;
+    cells+=`<div class="${cls}"${ring} ${oc}>${d}${dots?`<div class="drow">${dots}</div>`:''}</div>`;
+  }
+  return `
+    <div class="cal-nav">
+      <div class="mnav">
+        <button class="nbtn" onclick="(()=>{if(S.month===0){S.month=11;S.year--}else S.month--;S.selDates=[];S.selSlots=[];S.activeDate=null;render()})()">&#8249;</button>
+        <div class="cal-month-lbl">${MFL[month]} ${year}</div>
+        <button class="nbtn" onclick="(()=>{if(S.month===11){S.month=0;S.year++}else S.month++;S.selDates=[];S.selSlots=[];S.activeDate=null;render()})()">&#8250;</button>
+      </div>
+      <div class="cal-count">${dateCount} date${dateCount!==1?'s':''} selected</div>
+    </div>
+    <div class="cal-grid">${cells}</div>
+    <div class="legend">
+      <div class="leg-i"><div class="leg-sw" style="background:var(--accent-dim);border:1px solid var(--accent-mid)"></div>selected</div>
+      <div class="leg-i"><div class="leg-sw" style="background:var(--red-dim);border:1px solid var(--red-mid)"></div>fully blocked</div>
+      <div class="leg-i"><div class="leg-sw" style="background:var(--amber-dim);border:1px solid var(--amber-mid)"></div>partially blocked</div>
+      <div class="leg-i"><div class="dd" style="background:var(--blue);display:inline-block"></div>client bookings</div>
+    </div>
+    <div class="syncbar"><div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>${syncMsg}</div>`;
+}
+
+function buildRight(){
+  const sc=S.selSlots.length,dc=S.selDates.length,ad=S.activeDate;
+  const chips=S.selDates.length===0
+    ?`<div class="chips-empty">No dates selected</div>`
+    :S.selDates.map(d=>`<div class="chip" onclick="(()=>{setAct('${d}');render()})()">
+        ${fdK(d)}<span class="chip-x" onclick="event.stopPropagation();(()=>{remDate('${d}');render()})()">×</span>
+      </div>`).join('');
+  let sHTML='';
+  if(ad){
+    sHTML=ALL.map(s=>{
+      const st=sStat(ad,s);const ch=S.selSlots.includes(s);
+      let cls='slot';
+      if(st==='booked')cls+=' sb';
+      if(st==='blocked')cls+=' sbl';
+      if(ch&&st!=='booked')cls+=' sc';
+      const lbl=st==='booked'?'booked':st==='blocked'&&ch?'will open':st==='blocked'?'blocked':ch?'will block':'available';
+      return `<div class="${cls}" onclick="(()=>{togSlot('${s}');render()})()">
+        ${fmt(s)}<div class="slot-sub">${lbl}</div>
+      </div>`;
+    }).join('');
+  }
+  let hint='';
+  if(sc>0&&dc>0){
+    const bl=ad?S.selSlots.filter(s=>isBlocked(ad,s)).length:0;
+    const op=sc-bl;const pts=[];
+    if(op>0)pts.push(`block ${op}`);if(bl>0)pts.push(`open ${bl}`);
+    hint=`Ready to ${pts.join(' + ')} slot${sc>1?'s':''} across ${dc} date${dc>1?'s':''}`;
+  }
+  return `
+    <div class="rp-head"><span class="rp-title">Time slots</span><span class="rp-meta">${sc>0?sc+' staged':''}</span></div>
+    <div class="chips-wrap">${chips}</div>
+    ${ad?`
+      <div class="rp-dhead"><strong>${ad}</strong> — tap to stage</div>
+      <div class="slot-grid">${sHTML}</div>
+      <div class="act-bar">
+        ${hint?`<div class="act-hint">${hint}</div>`:''}
+        <div class="act-row">
+          <button class="btn btn-blk" onclick="apply('block')" ${sc===0||dc===0?'disabled':''}>🚫 Block</button>
+          <button class="btn btn-opn" onclick="apply('open')"  ${sc===0||dc===0?'disabled':''}>✅ Open</button>
+        </div>
+      </div>`
+    :`<div class="empty-panel"><div class="empty-icon">📅</div><div class="empty-lbl">Select a date on the calendar<br>to manage its time slots</div></div>`}
+    <div class="syncbar">
+      <div class="sled ${S.sync==='live'?'':S.sync==='error'?'err':'warn'}"></div>
+      ${USE_FIREBASE?'Writes sync to client in real time':'localStorage sync — open client card in another tab'}
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   RADS + TOAST
+═══════════════════════════════════════════════════ */
+function updRads(){
+  ['R','D','S'].forEach(l=>{const e=document.getElementById('led-'+l);if(e)e.className='r-led ok'});
+  const a=document.getElementById('led-A');if(a)a.className='r-led '+(USE_FIREBASE?'ok':'warn');
+}
+let _t=null;
+function toast(msg,type='ok'){
+  const e=document.getElementById('toast');
+  e.textContent=msg;e.className='toast t-'+type+' show';
+  if(_t)clearTimeout(_t);_t=setTimeout(()=>e.classList.remove('show'),3200);
+}
+
+/* ═══════════════════════════════════════════════════
+   LOCAL SYNC BUS
+   'storage' fires in all OTHER same-origin tabs.
+   Coach writes  → client card re-renders instantly.
+   Client books  → coach sees new booked slots.
+═══════════════════════════════════════════════════ */
+window.addEventListener('storage',e=>{
+  if(!e.key)return;
+  if(e.key===NS+':availability'&&e.newValue){
+    try{DB.availability=JSON.parse(e.newValue)}catch(x){}
+    Object.keys(DB.availability).forEach(d=>recompute(d));
+    S.sync='live';render();
+    if(document.getElementById('ov').classList.contains('open'))renderOv();
+    toast('Availability synced from another tab','ok');
+  }
+  if(e.key===NS+':sessions'&&e.newValue){
+    try{DB.sessions=JSON.parse(e.newValue)}catch(x){}
+    Object.keys(DB.availability).forEach(d=>recompute(d));
+    render();
+    if(document.getElementById('ov').classList.contains('open'))renderOv();
+    toast('Client booking received','ok');
+  }
+});
+
+/* ═══════════════════════════════════════════════════
+   FIREBASE RADS
+   ─────────────────────────────────────────────────
+   R — batch.commit()  → atomic multi-date writes
+   A — onSnapshot()    → auto-reconnect listeners
+   D — recompute()     → always called after writes
+   S — Firestore rules → role-based access
+
+   Deploy these security rules once (shared by both cards):
+   ───────────────────────────────────────────────
+   match /availability/{doc} {
+     allow read:  if request.auth != null;
+     allow write: if request.auth.uid == resource.data.coachId;
+   }
+   match /sessions/{doc} {
+     allow read:   if request.auth.uid == resource.data.coachId
+                   || request.auth.uid == resource.data.clientId;
+     allow create: if request.auth.uid == request.resource.data.clientId;
+     allow update: if request.auth.uid == resource.data.coachId;
+   }
+═══════════════════════════════════════════════════ */
+let db=null;
+function initFB(){
+  if(!USE_FIREBASE)return;
+  try{
+    firebase.initializeApp(FB_CFG);db=firebase.firestore();
+    /* Availability listener */
+    db.collection('availability').where('coachId','==',COACH_ID)
+      .onSnapshot(snap=>{
+        snap.docChanges().forEach(c=>{const d=c.doc.data();
+          if(c.type==='removed')delete DB.availability[d.date];else DB.availability[d.date]=d;
+        });
+        S.sync='live';render();
+      },()=>{S.sync='error';render()});
+    /* Sessions listener — client bookings appear on coach calendar in real time */
+    db.collection('sessions').where('coachId','==',COACH_ID)
+      .onSnapshot(snap=>{
+        snap.docChanges().forEach(c=>{const d=c.doc.data();const k=d.date+'_'+d.timeSlot;
+          if(c.type==='removed')delete DB.sessions[k];else DB.sessions[k]=d;
+        });
+        Object.keys(DB.availability).forEach(d=>recompute(d));
+        render();
+        if(document.getElementById('ov').classList.contains('open'))renderOv();
+      });
+  }catch(e){console.error(e);S.sync='error';render();toast('Firebase init failed — local mode','err')}
+}
+async function fbWrite(dates){
+  if(!db)return;
+  try{
+    const b=db.batch();
+    dates.forEach(d=>{
+      const r=DB.availability[d];
+      const ref=db.collection('availability').doc(COACH_ID+'_'+d);
+      if(r)b.set(ref,r,{merge:true});else b.delete(ref);
+    });
+    await b.commit();
+    const e=document.getElementById('led-R');if(e)e.className='r-led ok';
+  }catch(e){
+    const el=document.getElementById('led-R');if(el)el.className='r-led err';
+    toast('Write failed — changes not persisted','err');
+  }
+}
+
+/* ─ Theme watcher ────────────────────────────────── */
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
+/* ─ Keyboard ─────────────────────────────────────── */
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+dbLoad();
+dbSeed();
+initFB();
+updRads();
+render();
+</script>
+</body>
+</html>
